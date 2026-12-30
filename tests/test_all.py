@@ -318,9 +318,11 @@ class TestCLI(Base):
         self.assertEqual(json.loads(out)["pid"], 200)
         self.assertEqual(cli.main(["show", "424242", "--proc-root", self.env.proc], out=io.StringIO()), 1)
 
-    def test_no_serve_command(self):
-        with self.assertRaises(SystemExit):
-            cli.main(["serve"], out=io.StringIO())
+    def test_serve_parser(self):
+        a = cli.build_parser().parse_args(["serve", "--port", "9000", "--proc-root", "/x"])
+        self.assertEqual((a.cmd, a.port, a.proc_root), ("serve", 9000, "/x"))
+        self.assertEqual(cli.build_parser().parse_args(["serve"]).port, 8787)
+        self.assertEqual(cli.main(["serve", "--port", "70000"], out=io.StringIO()), 2)
 
 
 if __name__ == "__main__":
