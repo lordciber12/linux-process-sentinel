@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "linux-process-sentinel"
+version = "0.1.0"
+description = "Read-only Linux process risk viewer with verifiable reasons (EN/ES)."
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [{name = "Anthony Atencio / ElementX Corporation"}]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+]
+
+[project.scripts]
+process-sentinel = "process_sentinel.cli:main"
+
+[tool.setuptools]
+packages = ["process_sentinel"]
