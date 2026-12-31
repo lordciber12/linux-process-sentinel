@@ -117,12 +117,21 @@ def build_parser():
             sp.add_argument("--min-level", choices=["low", "medium", "high"], default="low")
         else:
             sp.add_argument("pid")
+    sv = sub.add_parser("serve", help="local read-only web UI on 127.0.0.1 / interfaz web local de solo lectura")
+    sv.add_argument("--port", type=int, default=8787)
+    sv.add_argument("--proc-root", default="/proc")
     return ap
 
 
 def main(argv=None, out=None):
     out = out or sys.stdout
     args = build_parser().parse_args(argv)
+    if args.cmd == "serve":
+        from . import server
+        if not 0 <= args.port <= 65535:
+            sys.stderr.write("invalid port / puerto inválido\n")
+            return 2
+        return server.serve(args.port, args.proc_root, out)
     lang = args.lang or default_lang()
     color = hasattr(out, "isatty") and out.isatty() and "NO_COLOR" not in os.environ
     if args.cmd == "scan":

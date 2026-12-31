@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="Linux Process Sentinel social preview">
+  <title>Linux Process Sentinel</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a0f1f"/><stop offset="1" stop-color="#1e1250"/></linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+    <radialGradient id="glow" cx=".25" cy=".35" r=".7"><stop offset="0" stop-color="#22d3ee" stop-opacity=".22"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#glow)"/>
+  <g transform="translate(90 120) scale(5.6)">
+    <path d="M32 4 56 12v20c0 14-10 24-24 28C18 56 8 46 8 32V12z" fill="#0e1530" stroke="url(#g)" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="28" cy="29" r="10" fill="none" stroke="url(#g)" stroke-width="3"/>
+    <path d="m36 37 9 9" stroke="url(#g)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M23 26h6M29 26l-2 7" stroke="#e8eeff" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="23" cy="26" r="2" fill="#22d3ee"/><circle cx="29" cy="26" r="2" fill="#a78bfa"/><circle cx="27" cy="33" r="2" fill="#22d3ee"/>
+  </g>
+  <text x="520" y="260" font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif" font-size="72" font-weight="700" fill="url(#g)">Linux Process</text>
+  <text x="520" y="340" font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif" font-size="72" font-weight="700" fill="url(#g)">Sentinel</text>
+  <text x="522" y="410" font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif" font-size="32" fill="#e8eeff">Read-only process risk viewer</text>
+  <text x="522" y="454" font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif" font-size="32" fill="#e8eeff">Visor de riesgo de procesos (solo lectura)</text>
+  <text x="522" y="520" font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif" font-size="24" fill="#a3b2d9">Python stdlib · localhost only · no telemetry · EN/ES · MIT</text>
+</svg>

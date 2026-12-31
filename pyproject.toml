@@ -21,3 +21,6 @@ process-sentinel = "process_sentinel.cli:main"
 
 [tool.setuptools]
 packages = ["process_sentinel"]
+
+[tool.setuptools.package-data]
+process_sentinel = ["web/*.html"]
