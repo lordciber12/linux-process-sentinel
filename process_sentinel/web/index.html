@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Linux Process Sentinel</title>
+<style>
+:root{--bg:#0a0f1f;--bg2:#0e1530;--panel:#121a33;--panel2:#18223f;--line:#27345c;--text:#e8eeff;--muted:#a3b2d9;
+--cyan:#22d3ee;--violet:#a78bfa;--high:#ff7a90;--med:#fbbf24;--low:#34d399;--unk:#b6c2e2;
+--glow:0 0 0 1px rgba(34,211,238,.18),0 8px 30px rgba(34,211,238,.07),0 2px 40px rgba(167,139,250,.07)}
+*{box-sizing:border-box}
+html,body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#16204a 0%,transparent 60%),radial-gradient(900px 500px at 100% 0%,#24164a 0%,transparent 55%),var(--bg);
+color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;min-height:100%}
+a{color:var(--cyan)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px 40px}
+header.top{display:flex;align-items:center;gap:16px;padding:18px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.brand svg{filter:drop-shadow(0 0 10px rgba(34,211,238,.35))}
+.brand h1{margin:0;font-size:1.35rem;letter-spacing:.2px;background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{display:block;color:var(--muted);font-size:.8rem}
+.ctrls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.btn:hover{border-color:var(--cyan);box-shadow:0 0 12px rgba(34,211,238,.25)}
+.btn.primary{background:linear-gradient(135deg,#0e7490,#6d28d9);border-color:transparent;font-weight:600}
+.btn:disabled{opacity:.6;cursor:progress}
+.chk{display:inline-flex;align-items:center;gap:6px;color:var(--text);cursor:pointer}
+.chk input{accent-color:var(--cyan);width:16px;height:16px}
+.banner{border:1px solid rgba(34,211,238,.45);background:linear-gradient(90deg,rgba(34,211,238,.10),rgba(167,139,250,.10));border-radius:14px;padding:12px 16px;box-shadow:var(--glow);display:flex;gap:12px;align-items:flex-start}
+.banner .ic{flex:none;margin-top:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}
+.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--glow)}
+.card .n{font-size:2rem;font-weight:700;line-height:1.1}
+.card .l{color:var(--muted);font-size:.85rem}
+.card.high .n{color:var(--high)}.card.medium .n{color:var(--med)}.card.low .n{color:var(--low)}.card.unknown .n{color:var(--unk)}
+.card.total .n{color:var(--cyan)}.card.time .n{color:var(--violet)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--glow)}
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:14px;border-bottom:1px solid var(--line)}
+.filters input[type=search],.filters select{background:#0b122a;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:150px}
+.filters input[type=search]{flex:1 1 240px}
+.filters .sp{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.status{padding:8px 14px;color:var(--muted);font-size:.85rem;min-height:2em}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 12px;border-top:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+td.wrapc{white-space:normal;max-width:260px;overflow-wrap:anywhere}
+th{color:var(--muted);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;background:var(--panel2)}
+th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center;padding:2px 4px;border-radius:6px;color:inherit;text-transform:inherit;letter-spacing:inherit;font-weight:inherit}
+th button:focus-visible{outline:2px solid var(--cyan)}
+th button .ar{color:var(--cyan);min-width:1ch}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr:focus-visible{background:rgba(34,211,238,.07)}
+tbody tr:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;border:1px solid;letter-spacing:.3px}
+.b-HIGH{color:#ffd5db;background:rgba(255,122,144,.16);border-color:var(--high)}
+.b-MEDIUM{color:#ffeab0;background:rgba(251,191,36,.14);border-color:var(--med)}
+.b-LOW{color:#bff5de;background:rgba(52,211,153,.12);border-color:var(--low)}
+.b-unknown{color:var(--unk);background:transparent;border:1px dashed var(--unk);font-weight:600;margin-left:6px}
+.bar{display:inline-block;width:70px;height:8px;border-radius:99px;background:#0b122a;border:1px solid var(--line);vertical-align:middle;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet))}
+.cfl{margin-left:8px;color:var(--muted);font-size:.82rem}
+.mono,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+.muted{color:var(--muted)}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+footer{margin-top:22px;color:var(--muted);font-size:.85rem;text-align:center}
+#scrim{position:fixed;inset:0;background:rgba(3,6,16,.6);display:none;z-index:10}
+#drawer{position:fixed;top:0;right:0;height:100%;width:min(640px,100%);background:linear-gradient(180deg,var(--panel),var(--bg2));border-left:1px solid var(--cyan);box-shadow:-10px 0 50px rgba(34,211,238,.15);z-index:11;transform:translateX(105%);transition:transform .2s;overflow-y:auto;visibility:hidden}
+body.open #scrim{display:block}
+body.open #drawer{transform:none;visibility:visible}
+.dh{position:sticky;top:0;background:var(--panel2);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;gap:10px;align-items:center;z-index:2}
+.dh h2{margin:0;font-size:1.1rem;margin-right:auto;overflow-wrap:anywhere}
+.db{padding:6px 18px 30px}
+.db section{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;background:rgba(10,15,31,.35)}
+.db h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.8px;color:var(--cyan);margin:12px 0 6px}
+dl{margin:0;display:grid;grid-template-columns:150px 1fr;gap:4px 12px}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+ul.plain{margin:0;padding-left:18px}
+.reason{border-left:3px solid var(--violet);padding:6px 10px;margin:8px 0;background:rgba(167,139,250,.07);border-radius:0 8px 8px 0}
+.reason .w{font-weight:700;color:var(--violet)}
+.reason .w.neg{color:var(--low)}
+.cmd{display:flex;gap:8px;align-items:center;margin:4px 0 8px}
+.cmd code{flex:1;background:#070b19;border:1px solid var(--line);border-radius:8px;padding:6px 10px;overflow-x:auto;white-space:pre;user-select:all}
+.note{color:var(--muted);font-size:.85rem;margin:6px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:640px){dl{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){#drawer{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 64 64" role="img" aria-label="Linux Process Sentinel logo">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+      <path d="M32 4 56 12v20c0 14-10 24-24 28C18 56 8 46 8 32V12z" fill="#0e1530" stroke="url(#lg)" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="28" cy="29" r="10" fill="none" stroke="url(#lg)" stroke-width="3"/>
+      <path d="m36 37 9 9" stroke="url(#lg)" stroke-width="4" stroke-linecap="round"/>
+      <path d="M23 26h6M29 26l-2 7" stroke="#e8eeff" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="23" cy="26" r="2" fill="#22d3ee"/><circle cx="29" cy="26" r="2" fill="#a78bfa"/><circle cx="27" cy="33" r="2" fill="#22d3ee"/>
+    </svg>
+    <div><h1>Linux Process Sentinel</h1><small data-i18n="subtitle"></small></div>
+  </div>
+  <div class="ctrls">
+    <button class="btn" id="langBtn" type="button"></button>
+    <label class="chk"><input type="checkbox" id="auto"><span data-i18n="autorefresh"></span></label>
+    <button class="btn primary" id="rescan" type="button" data-i18n="rescan"></button>
+  </div>
+</header>
+
+<div class="banner" role="note">
+  <svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"/></svg>
+  <div id="bannerText" data-i18n="banner"></div>
+</div>
+
+<div class="cards" id="cards"></div>
+
+<main class="panel">
+  <div class="filters" role="search">
+    <label class="sr" for="q" data-i18n="search"></label>
+    <input type="search" id="q" data-i18n-ph="search_ph" autocomplete="off">
+    <label class="sr" for="fLevel" data-i18n="f_level"></label>
+    <select id="fLevel"></select>
+    <label class="sr" for="fUser" data-i18n="f_user"></label>
+    <select id="fUser"></select>
+    <label class="chk"><input type="checkbox" id="fNet"><span data-i18n="f_net"></span></label>
+    <label class="chk"><input type="checkbox" id="fPkg"><span data-i18n="f_pkg"></span></label>
+    <div class="sp">
+      <button class="btn" id="expJson" type="button" data-i18n="exp_json"></button>
+      <button class="btn" id="expCsv" type="button" data-i18n="exp_csv"></button>
+    </div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="tablewrap">
+    <table id="tbl">
+      <caption class="sr" data-i18n="table_caption"></caption>
+      <thead><tr id="thead"></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</main>
+<footer>
+  <p data-i18n="never_proves"></p>
+  <p class="mono">127.0.0.1 &middot; MIT &middot; <a href="https://github.com/lordciber12/linux-process-sentinel" rel="noopener noreferrer">github.com/lordciber12/linux-process-sentinel</a></p>
+</footer>
+</div>
+
+<div id="scrim"></div>
+<aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" tabindex="-1">
+  <div class="dh"><h2 id="dTitle"></h2><button class="btn" id="dClose" type="button" data-i18n="close"></button></div>
+  <div class="db" id="dBody"></div>
+</aside>
+
+<script>
+"use strict";
+/*I18N-BEGIN*/
+const I18N = {
+"en": {
+"subtitle": "Read-only process risk viewer",
+"banner": "Read-only. Never kills processes or changes your system. A risk level is a hint, not a verdict.",
+"never_proves": "This tool never proves a process safe or malicious: it only lists verifiable indicators on this machine at scan time.",
+"autorefresh": "Auto-refresh",
+"rescan": "Rescan",
+"scanning": "Scanning…",
+"search": "Search",
+"search_ph": "Search PID, name, user, path…",
+"f_level": "Level",
+"f_user": "User",
+"f_net": "Has network",
+"f_pkg": "Not package-owned",
+"all_levels": "All levels",
+"all_users": "All users",
+"exp_json": "Export JSON",
+"exp_csv": "Export CSV",
+"table_caption": "Processes with risk level",
+"c_high": "High",
+"c_medium": "Medium",
+"c_low": "Low",
+"c_unknown": "Unknown",
+"c_total": "Total",
+"c_time": "Scan time",
+"col_pid": "PID",
+"col_name": "Name",
+"col_user": "User",
+"col_level": "Risk",
+"col_conf": "Confidence",
+"col_ports": "Listening ports",
+"col_cat": "Executable",
+"level_HIGH": "HIGH",
+"level_MEDIUM": "MEDIUM",
+"level_LOW": "LOW",
+"meaning_HIGH": "strong suspicious indicators, review manually",
+"meaning_MEDIUM": "some indicators worth a look",
+"meaning_LOW": "no notable indicators found",
+"unknown": "Unknown",
+"unknown_meaning": "insufficient evidence; this is not a danger signal",
+"conf_low": "low",
+"conf_medium": "medium",
+"conf_high": "high",
+"cat_system": "system directory",
+"cat_home": "home directory",
+"cat_hidden": "hidden dir in home",
+"cat_tmp": "temporary directory",
+"cat_deleted": "deleted file",
+"cat_memfd": "memory file (memfd)",
+"cat_opt": "/opt",
+"cat_other": "other location",
+"cat_unknown": "unknown",
+"cat_kernel": "kernel thread",
+"shown": "Showing {n} of {total} processes · generated {time}",
+"no_results": "No processes match the current filters.",
+"load_error": "Could not load data from the local server.",
+"close": "Close",
+"sec_identity": "Identity",
+"sec_package": "Package & integrity",
+"sec_perms": "Permissions",
+"sec_paths": "Paths",
+"sec_network": "Network",
+"sec_persist": "Persistence",
+"sec_why": "Why this level",
+"sec_todo": "What to do",
+"f_pid": "PID",
+"f_ppid": "Parent PID",
+"f_name": "Name",
+"f_username": "User",
+"f_uid": "UID",
+"f_cmdline": "Command line",
+"f_state": "State",
+"f_threads": "Threads",
+"f_started": "Started",
+"f_kernel": "Kernel thread",
+"f_prov": "Package status",
+"f_manager": "Package manager",
+"f_package": "Package",
+"f_hash": "Hash check",
+"f_caps": "Dangerous capabilities",
+"f_capmask": "Effective mask",
+"f_nnp": "no_new_privs",
+"f_seccomp": "Seccomp mode",
+"f_ldp": "LD_PRELOAD set",
+"f_exe": "Executable",
+"f_exestate": "Executable state",
+"f_cwd": "Working dir",
+"f_maps": "Maps from tmp",
+"f_listen": "Listening",
+"f_est": "Connections",
+"f_score": "Score",
+"f_conf2": "Confidence",
+"f_unread": "Unreadable fields",
+"yes": "yes",
+"no": "no",
+"none": "none",
+"na": "n/a",
+"deleted": "deleted",
+"memfd": "memory-backed (memfd)",
+"ldp_note": "only presence is checked; the value is never read",
+"verified_with": "Verified with",
+"evidence": "Evidence",
+"line": "line",
+"no_reasons": "No rules fired for this process.",
+"low_conf_note": "Some fields could not be read (run as root for a fuller view). Confidence is lower; unreadable data never raises the score.",
+"todo_intro": "Suggestions only. This tool never runs these commands; copy them into your own terminal if you want to check. They are read-only checks.",
+"todo_exe": "Where does the executable link point?",
+"todo_cmd": "Full command line",
+"todo_pkg": "Which package owns the file? (use the one for your distro)",
+"todo_cwd": "Working directory",
+"todo_net": "Sockets of this process (may need sudo)",
+"todo_unit": "systemd unit this process belongs to",
+"todo_hash": "Hash of the file, to compare with a trusted source",
+"todo_persist": "Show the persistence line that references it",
+"todo_fd": "Open files",
+"todo_none_exe": "The executable path is not readable; try as root.",
+"todo_think": "A level is only a hint. Check each reason before drawing conclusions."
+},
+"es": {
+"subtitle": "Visor de riesgo de procesos de solo lectura",
+"banner": "Solo lectura. Nunca mata procesos ni cambia tu sistema. Un nivel de riesgo es una pista, no un veredicto.",
+"never_proves": "Esta herramienta nunca demuestra que un proceso sea seguro o malicioso: solo lista indicadores verificables de esta máquina en el momento del escaneo.",
+"autorefresh": "Autoactualizar",
+"rescan": "Reescanear",
+"scanning": "Escaneando…",
+"search": "Buscar",
+"search_ph": "Buscar PID, nombre, usuario, ruta…",
+"f_level": "Nivel",
+"f_user": "Usuario",
+"f_net": "Con red",
+"f_pkg": "Sin paquete propietario",
+"all_levels": "Todos los niveles",
+"all_users": "Todos los usuarios",
+"exp_json": "Exportar JSON",
+"exp_csv": "Exportar CSV",
+"table_caption": "Procesos con nivel de riesgo",
+"c_high": "Alto",
+"c_medium": "Medio",
+"c_low": "Bajo",
+"c_unknown": "Desconocido",
+"c_total": "Total",
+"c_time": "Tiempo de escaneo",
+"col_pid": "PID",
+"col_name": "Nombre",
+"col_user": "Usuario",
+"col_level": "Riesgo",
+"col_conf": "Confianza",
+"col_ports": "Puertos en escucha",
+"col_cat": "Ejecutable",
+"level_HIGH": "ALTO",
+"level_MEDIUM": "MEDIO",
+"level_LOW": "BAJO",
+"meaning_HIGH": "indicadores sospechosos fuertes, revisar manualmente",
+"meaning_MEDIUM": "algunos indicadores que conviene revisar",
+"meaning_LOW": "no se encontraron indicadores notables",
+"unknown": "Desconocido",
+"unknown_meaning": "evidencia insuficiente; no es una señal de peligro",
+"conf_low": "baja",
+"conf_medium": "media",
+"conf_high": "alta",
+"cat_system": "directorio del sistema",
+"cat_home": "directorio personal",
+"cat_hidden": "directorio oculto en home",
+"cat_tmp": "directorio temporal",
+"cat_deleted": "archivo borrado",
+"cat_memfd": "archivo en memoria (memfd)",
+"cat_opt": "/opt",
+"cat_other": "otra ubicación",
+"cat_unknown": "desconocida",
+"cat_kernel": "hilo del kernel",
+"shown": "Mostrando {n} de {total} procesos · generado {time}",
+"no_results": "Ningún proceso coincide con los filtros actuales.",
+"load_error": "No se pudieron cargar los datos del servidor local.",
+"close": "Cerrar",
+"sec_identity": "Identidad",
+"sec_package": "Paquete e integridad",
+"sec_perms": "Permisos",
+"sec_paths": "Rutas",
+"sec_network": "Red",
+"sec_persist": "Persistencia",
+"sec_why": "Por qué este nivel",
+"sec_todo": "Qué hacer",
+"f_pid": "PID",
+"f_ppid": "PID padre",
+"f_name": "Nombre",
+"f_username": "Usuario",
+"f_uid": "UID",
+"f_cmdline": "Línea de comandos",
+"f_state": "Estado",
+"f_threads": "Hilos",
+"f_started": "Inicio",
+"f_kernel": "Hilo del kernel",
+"f_prov": "Estado del paquete",
+"f_manager": "Gestor de paquetes",
+"f_package": "Paquete",
+"f_hash": "Comprobación de hash",
+"f_caps": "Capacidades peligrosas",
+"f_capmask": "Máscara efectiva",
+"f_nnp": "no_new_privs",
+"f_seccomp": "Modo seccomp",
+"f_ldp": "LD_PRELOAD definido",
+"f_exe": "Ejecutable",
+"f_exestate": "Estado del ejecutable",
+"f_cwd": "Directorio actual",
+"f_maps": "Mapas desde tmp",
+"f_listen": "Escuchando",
+"f_est": "Conexiones",
+"f_score": "Puntos",
+"f_conf2": "Confianza",
+"f_unread": "Campos ilegibles",
+"yes": "sí",
+"no": "no",
+"none": "ninguno",
+"na": "n/d",
+"deleted": "borrado",
+"memfd": "en memoria (memfd)",
+"ldp_note": "solo se comprueba su presencia; el valor nunca se lee",
+"verified_with": "Verificado con",
+"evidence": "Evidencia",
+"line": "línea",
+"no_reasons": "Ninguna regla se activó para este proceso.",
+"low_conf_note": "Algunos campos no se pudieron leer (ejecuta como root para una vista más completa). La confianza es menor; los datos ilegibles nunca suben la puntuación.",
+"todo_intro": "Solo sugerencias. Esta herramienta nunca ejecuta estos comandos; cópialos en tu propia terminal si quieres comprobar. Son comprobaciones de solo lectura.",
+"todo_exe": "¿A dónde apunta el enlace del ejecutable?",
+"todo_cmd": "Línea de comandos completa",
+"todo_pkg": "¿Qué paquete es dueño del archivo? (usa el de tu distribución)",
+"todo_cwd": "Directorio de trabajo",
+"todo_net": "Sockets de este proceso (puede requerir sudo)",
+"todo_unit": "Unidad de systemd a la que pertenece el proceso",
+"todo_hash": "Hash del archivo, para comparar con una fuente de confianza",
+"todo_persist": "Muestra la línea de persistencia que lo referencia",
+"todo_fd": "Archivos abiertos",
+"todo_none_exe": "La ruta del ejecutable no es legible; prueba como root.",
+"todo_think": "Un nivel es solo una pista. Revisa cada razón antes de sacar conclusiones."
+}
+};
+/*I18N-END*/
+
+const LEVELS = ["HIGH", "MEDIUM", "LOW"];
+const CONF_PCT = {low: 33, medium: 66, high: 100};
+const REFRESH_MS = 10000;
+const state = {
+  lang: "en", data: null, sort: {key: "score", dir: -1}, loading: false, timer: null,
+  filters: {q: "", level: "all", user: "all", net: false, pkg: false}, view: [], openPid: null, lastFocus: null
+};
+
+function store(k, v) {
+  try {
+    if (v === undefined) { return window.localStorage.getItem(k); }
+    window.localStorage.setItem(k, v);
+  } catch (e) { return null; }
+  return null;
+}
+function t(key, vars) {
+  let s = I18N[state.lang] && I18N[state.lang][key];
+  if (s === undefined) { s = I18N.en[key]; }
+  if (s === undefined) { s = key; }
+  if (vars) { Object.keys(vars).forEach(function (k) { s = s.split("{" + k + "}").join(String(vars[k])); }); }
+  return s;
+}
+function loc(o) { return o ? (o[state.lang] || o.en || "") : ""; }
+
+/* DOM helper: text is always set via text nodes / textContent, never parsed as HTML. */
+function h(tag, attrs, kids) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    Object.keys(attrs).forEach(function (k) {
+      if (attrs[k] !== null && attrs[k] !== undefined) { el.setAttribute(k, attrs[k]); }
+    });
+  }
+  const add = function (c) {
+    if (c === null || c === undefined || c === false) { return; }
+    if (Array.isArray(c)) { c.forEach(add); return; }
+    el.appendChild(typeof c === "object" ? c : document.createTextNode(String(c)));
+  };
+  add(kids);
+  return el;
+}
+function $(id) { return document.getElementById(id); }
+function clear(el) { while (el.firstChild) { el.removeChild(el.firstChild); } }
+
+function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+function ports(p) {
+  const seen = {}, out = [];
+  (p.listening || []).forEach(function (s) {
+    const k = s.proto + "/" + s.port;
+    if (!seen[k]) { seen[k] = 1; out.push(k); }
+  });
+  return out;
+}
+function hasNet(p) { return (p.listening || []).length > 0 || (p.established || []).length > 0; }
+function notPkg(p) { return !p.kernel_thread && !!p.provenance && p.provenance.status === "not-owned"; }
+
+/* ---------- static text ---------- */
+const COLS = [["pid", "col_pid"], ["name", "col_name"], ["user", "col_user"], ["score", "col_level"],
+  ["conf", "col_conf"], ["ports", "col_ports"], ["cat", "col_cat"]];
+function applyStatic() {
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
+  $("langBtn").textContent = state.lang === "es" ? "ES → EN" : "EN → ES";
+  $("langBtn").setAttribute("aria-label", state.lang === "es" ? "Switch to English" : "Cambiar a español");
+  buildHead();
+  buildLevelSelect();
+}
+function buildHead() {
+  const tr = $("thead"); clear(tr);
+  COLS.forEach(function (c) {
+    const active = state.sort.key === c[0];
+    const arrow = active ? (state.sort.dir > 0 ? "▲" : "▼") : "";
+    const btn = h("button", {type: "button", "data-key": c[0]}, [t(c[1]), h("span", {"class": "ar", "aria-hidden": "true"}, arrow)]);
+    btn.addEventListener("click", function () { setSort(c[0]); });
+    const dir = active ? (state.sort.dir > 0 ? "ascending" : "descending") : "none";
+    tr.appendChild(h("th", {scope: "col", "aria-sort": dir}, btn));
+  });
+}
+function buildLevelSelect() {
+  const sel = $("fLevel"), cur = state.filters.level; clear(sel);
+  sel.appendChild(h("option", {value: "all"}, t("all_levels")));
+  LEVELS.forEach(function (l) { sel.appendChild(h("option", {value: l}, t("level_" + l))); });
+  sel.appendChild(h("option", {value: "unknown"}, t("unknown")));
+  sel.value = cur;
+}
+function buildUserSelect() {
+  const sel = $("fUser"), cur = state.filters.user; clear(sel);
+  sel.appendChild(h("option", {value: "all"}, t("all_users")));
+  const users = {};
+  ((state.data && state.data.processes) || []).forEach(function (p) { users[p.user || "?"] = 1; });
+  Object.keys(users).sort().forEach(function (u) { sel.appendChild(h("option", {value: u}, u)); });
+  sel.value = users[cur] ? cur : "all";
+  state.filters.user = sel.value;
+}
+
+/* ---------- data ---------- */
+function getJSON(url) {
+  return fetch(url, {cache: "no-store", headers: {"Accept": "application/json"}}).then(function (r) {
+    if (!r.ok) { throw new Error("HTTP " + r.status); }
+    return r.json();
+  });
+}
+function load() {
+  if (state.loading) { return Promise.resolve(); }
+  state.loading = true;
+  $("status").textContent = t("scanning");
+  $("rescan").disabled = true;
+  return getJSON("/api/processes").then(function (d) {
+    state.data = d; buildUserSelect(); render();
+  }).catch(function () {
+    $("status").textContent = t("load_error");
+  }).then(function () { state.loading = false; $("rescan").disabled = false; });
+}
+
+/* ---------- filtering / sorting ---------- */
+function sortVal(p, k) {
+  switch (k) {
+    case "pid": return p.pid;
+    case "name": return (p.name || "").toLowerCase();
+    case "user": return (p.user || "").toLowerCase();
+    case "score": return p.score;
+    case "conf": return CONF_PCT[p.confidence] || 0;
+    case "ports": return (p.listening || []).length;
+    case "cat": return p.exe_category || "";
+    default: return 0;
+  }
+}
+function computeView() {
+  const f = state.filters, q = f.q.trim().toLowerCase();
+  let rows = ((state.data && state.data.processes) || []).filter(function (p) {
+    if (f.level === "unknown") { if (!p.unknown) { return false; } }
+    else if (f.level !== "all" && p.level !== f.level) { return false; }
+    if (f.user !== "all" && (p.user || "?") !== f.user) { return false; }
+    if (f.net && !hasNet(p)) { return false; }
+    if (f.pkg && !notPkg(p)) { return false; }
+    if (q) {
+      const hay = [p.pid, p.name, p.user, p.exe, p.cmdline, p.cwd].join(" ").toLowerCase();
+      if (hay.indexOf(q) < 0) { return false; }
+    }
+    return true;
+  });
+  const k = state.sort.key, d = state.sort.dir;
+  rows = rows.slice().sort(function (a, b) {
+    const x = sortVal(a, k), y = sortVal(b, k);
+    if (x < y) { return -d; }
+    if (x > y) { return d; }
+    return a.pid - b.pid;
+  });
+  return rows;
+}
+function setSort(key) {
+  if (state.sort.key === key) { state.sort.dir = -state.sort.dir; }
+  else { state.sort = {key: key, dir: (key === "score" || key === "conf" || key === "ports") ? -1 : 1}; }
+  buildHead(); render();
+  const b = document.querySelector('th button[data-key="' + key + '"]');
+  if (b) { b.focus(); }
+}
+
+/* ---------- rendering ---------- */
+function levelBadge(p) {
+  const out = [h("span", {"class": "badge b-" + p.level}, t("level_" + p.level))];
+  if (p.unknown) { out.push(h("span", {"class": "badge b-unknown", title: t("unknown_meaning")}, t("unknown"))); }
+  return out;
+}
+function confBar(p) {
+  const fill = h("i"); fill.style.width = (CONF_PCT[p.confidence] || 0) + "%";
+  return [h("span", {"class": "bar", role: "img", "aria-label": t("conf_" + p.confidence)}, fill),
+    h("span", {"class": "cfl"}, t("conf_" + p.confidence))];
+}
+function catLabel(p) { return t("cat_" + (p.exe_category || "unknown")); }
+function renderCards() {
+  const s = (state.data && state.data.summary) || {};
+  const defs = [["high", "c_high", s.high], ["medium", "c_medium", s.medium], ["low", "c_low", s.low],
+    ["unknown", "c_unknown", s.unknown], ["total", "c_total", s.total],
+    ["time", "c_time", state.data ? state.data.scan_ms + " ms" : "–"]];
+  const box = $("cards"); clear(box);
+  defs.forEach(function (d) {
+    box.appendChild(h("div", {"class": "card " + d[0]}, [h("div", {"class": "n"}, d[2] === undefined ? "–" : d[2]), h("div", {"class": "l"}, t(d[1]))]));
+  });
+}
+function render() {
+  renderCards();
+  const body = $("tbody"); clear(body);
+  state.view = computeView();
+  const total = state.data ? state.data.processes.length : 0;
+  let when = "";
+  if (state.data) {
+    const d = new Date(state.data.generated_at);
+    when = isNaN(d) ? state.data.generated_at : d.toLocaleTimeString(state.lang);
+  }
+  $("status").textContent = state.data ? t("shown", {n: state.view.length, total: total, time: when}) : "";
+  state.view.forEach(function (p) {
+    const tr = h("tr", {tabindex: "0", "data-pid": p.pid, "aria-label": p.pid + " " + p.name}, [
+      h("td", {"class": "mono"}, p.pid), h("td", {"class": "wrapc"}, p.name), h("td", null, p.user || "?"),
+      h("td", null, levelBadge(p)), h("td", null, confBar(p)),
+      h("td", {"class": "mono"}, ports(p).join(", ") || "–"), h("td", null, catLabel(p))]);
+    tr.addEventListener("click", function () { openDrawer(p.pid, tr); });
+    tr.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(p.pid, tr); }
+    });
+    body.appendChild(tr);
+  });
+  if (state.data && state.view.length === 0) {
+    body.appendChild(h("tr", null, h("td", {colspan: "7", "class": "empty"}, t("no_results"))));
+  }
+  if (state.openPid !== null && state.data) {
+    const cur = state.data.processes.filter(function (p) { return p.pid === state.openPid; })[0];
+    if (cur) { fillDrawer(cur); }
+  }
+}
+
+/* ---------- drawer ---------- */
+function kv(rows) {
+  const dl = h("dl");
+  rows.forEach(function (r) { dl.appendChild(h("dt", null, t(r[0]))); dl.appendChild(h("dd", null, r[1])); });
+  return dl;
+}
+function sec(titleKey, content) { return h("section", null, [h("h3", null, t(titleKey))].concat(content)); }
+function yn(v) { return v ? t("yes") : t("no"); }
+function val(v) { return (v === null || v === undefined || v === "") ? t("na") : v; }
+function mono(v) { return h("span", {"class": "mono"}, val(v)); }
+function listOr(items) {
+  return items.length ? h("ul", {"class": "plain"}, items.map(function (i) { return h("li", {"class": "mono"}, i); })) : t("none");
+}
+/* Suggested read-only commands. Shown as text only; nothing is ever executed by this tool. */
+function todoCmds(p) {
+  const out = [];
+  const add = function (label, cmd) { out.push([label, cmd]); };
+  add("todo_exe", "ls -l /proc/" + p.pid + "/exe");
+  add("todo_cmd", "tr '\\0' ' ' < /proc/" + p.pid + "/cmdline; echo");
+  add("todo_cwd", "ls -l /proc/" + p.pid + "/cwd");
+  if (p.exe && !p.exe_deleted && !p.exe_memfd) {
+    add("todo_pkg", "dpkg -S " + shq(p.exe) + "   # Debian/Ubuntu");
+    add("todo_pkg", "rpm -qf " + shq(p.exe) + "   # Fedora/RHEL/SUSE");
+    add("todo_pkg", "pacman -Qo " + shq(p.exe) + "   # Arch");
+    add("todo_hash", "sha256sum " + shq(p.exe));
+  }
+  add("todo_fd", "ls -l /proc/" + p.pid + "/fd");
+  if (hasNet(p)) { add("todo_net", "sudo ss -tunap | grep -w " + shq("pid=" + p.pid)); }
+  add("todo_unit", "systemctl status " + p.pid);
+  (p.persistence || []).forEach(function (r) {
+    if (r.path && typeof r.line === "number") { add("todo_persist", "sed -n " + r.line + "p -- " + shq(r.path)); }
+  });
+  return out;
+}
+function fillDrawer(p) {
+  $("dTitle").textContent = "PID " + p.pid + " — " + p.name;
+  const b = $("dBody"); clear(b);
+  const caps = (p.capabilities && p.capabilities.flags) || [];
+  b.appendChild(sec("sec_identity", [kv([
+    ["f_pid", p.pid], ["f_ppid", val(p.ppid)], ["f_name", p.name], ["f_username", val(p.user)], ["f_uid", val(p.uid)],
+    ["f_cmdline", mono(p.cmdline)], ["f_state", val(p.state)], ["f_threads", val(p.threads)],
+    ["f_started", p.start_time ? new Date(p.start_time * 1000).toLocaleString(state.lang) : t("na")],
+    ["f_kernel", yn(p.kernel_thread)]])]));
+  const pv = p.provenance;
+  b.appendChild(sec("sec_package", [pv ? kv([["f_prov", loc(pv.summary)], ["f_manager", val(pv.manager)],
+    ["f_package", val(pv.package)], ["f_hash", val(pv.hash_check)]]) : t("na")]));
+  b.appendChild(sec("sec_perms", [kv([
+    ["f_caps", listOr(caps)], ["f_capmask", mono(p.capabilities && p.capabilities.effective)],
+    ["f_uid", val(p.uid)], ["f_nnp", yn(p.no_new_privs)], ["f_seccomp", val(p.seccomp)],
+    ["f_ldp", yn(p.ld_preload) + (p.ld_preload ? " (" + t("ldp_note") + ")" : "")]])]));
+  const st = p.exe_deleted ? t("deleted") : p.exe_memfd ? t("memfd") : t("none");
+  b.appendChild(sec("sec_paths", [kv([
+    ["f_exe", mono(p.exe)], ["f_exestate", st + " · " + catLabel(p)], ["f_cwd", mono(p.cwd)],
+    ["f_maps", listOr(p.maps_tmp || [])]])]));
+  b.appendChild(sec("sec_network", [kv([
+    ["f_listen", listOr((p.listening || []).map(function (s) { return s.proto + " " + s.addr + ":" + s.port; }))],
+    ["f_est", listOr((p.established || []).map(function (c) { return c.remote_addr + ":" + c.remote_port + " (" + c.scope + ")"; }))]])]));
+  b.appendChild(sec("sec_persist", [listOr((p.persistence || []).map(function (r) {
+    return r.kind + ": " + (r.path || r.unit || "") + (typeof r.line === "number" ? " (" + t("line") + " " + r.line + ")" : "") +
+      (r.path && r.unit ? " [" + r.unit + "]" : "");
+  }))]));
+  const why = [h("p", null, [levelBadge(p), " ", h("span", {"class": "muted"}, t("meaning_" + p.level)),
+    p.unknown ? h("br") : null,
+    p.unknown ? h("span", {"class": "muted"}, t("unknown") + ": " + t("unknown_meaning")) : null]),
+    kv([["f_score", p.score], ["f_conf2", t("conf_" + p.confidence)]])];
+  if (p.unreadable && p.unreadable.length) {
+    why.push(h("p", {"class": "note"}, t("low_conf_note") + " " + t("f_unread") + ": " + p.unreadable.join(", ")));
+  }
+  if (!p.reasons || !p.reasons.length) { why.push(h("p", {"class": "note"}, t("no_reasons"))); }
+  (p.reasons || []).forEach(function (r) {
+    const w = (r.weight > 0 ? "+" : "") + r.weight;
+    const ev = (r.evidence || []).map(function (e) { return h("div", {"class": "mono muted"}, t("evidence") + ": " + JSON.stringify(e)); });
+    why.push(h("div", {"class": "reason"}, [
+      h("div", null, [h("span", {"class": "w" + (r.weight < 0 ? " neg" : "")}, w), " ", h("b", null, loc(r.title)), " ",
+        h("span", {"class": "muted mono"}, "(" + r.rule + ")")]),
+      h("div", null, loc(r.text)),
+      h("div", {"class": "note"}, t("verified_with") + ": " + loc(r.verified))].concat(ev)));
+  });
+  b.appendChild(sec("sec_why", why));
+  const todo = [h("p", {"class": "note"}, t("todo_intro"))];
+  if (!p.exe && !p.kernel_thread) { todo.push(h("p", {"class": "note"}, t("todo_none_exe"))); }
+  if (!p.kernel_thread) {
+    todoCmds(p).forEach(function (c) {
+      todo.push(h("div", null, [h("div", {"class": "note"}, t(c[0])), h("div", {"class": "cmd"}, h("code", {tabindex: "0"}, c[1]))]));
+    });
+  }
+  todo.push(h("p", {"class": "note"}, t("todo_think")));
+  b.appendChild(sec("sec_todo", todo));
+}
+function openDrawer(pid, fromEl) {
+  state.openPid = pid; state.lastFocus = fromEl || document.activeElement;
+  const cached = state.data && state.data.processes.filter(function (p) { return p.pid === pid; })[0];
+  if (cached) { fillDrawer(cached); }
+  document.body.classList.add("open");
+  $("drawer").focus();
+  try { history.replaceState(null, "", "#pid=" + pid); } catch (e) { /* ignore */ }
+  getJSON("/api/process/" + encodeURIComponent(pid)).then(function (d) {
+    if (state.openPid === pid) { fillDrawer(d); }
+  }).catch(function () { /* keep the cached view */ });
+}
+function closeDrawer() {
+  if (state.openPid === null) { return; }
+  state.openPid = null; document.body.classList.remove("open");
+  try { history.replaceState(null, "", location.pathname); } catch (e) { /* ignore */ }
+  if (state.lastFocus && document.contains(state.lastFocus)) { state.lastFocus.focus(); }
+}
+function trapFocus(e) {
+  if (e.key !== "Tab" || state.openPid === null) { return; }
+  const items = Array.prototype.slice.call($("drawer").querySelectorAll("button,code[tabindex]"));
+  if (!items.length) { return; }
+  const first = items[0], last = items[items.length - 1], a = document.activeElement;
+  if (!$("drawer").contains(a)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && (a === first || a === $("drawer"))) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+}
+
+/* ---------- export (client side only, nothing is uploaded) ---------- */
+function download(name, mime, text) {
+  const url = URL.createObjectURL(new Blob([text], {type: mime}));
+  const a = h("a", {href: url, download: name});
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+function stamp() { return new Date().toISOString().replace(/[:.]/g, "-"); }
+function csvCell(v) {
+  let s = (v === null || v === undefined) ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) { s = "'" + s; } /* neutralise spreadsheet formulas */
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportJSON() {
+  const doc = {generated_at: state.data && state.data.generated_at, processes: state.view};
+  download("process-sentinel-" + stamp() + ".json", "application/json", JSON.stringify(doc, null, 2));
+}
+function exportCSV() {
+  const head = ["pid", "name", "user", "level", "score", "unknown", "confidence", "listening_ports", "exe_category", "exe", "package_status", "package"];
+  const lines = [head.join(",")];
+  state.view.forEach(function (p) {
+    lines.push([p.pid, p.name, p.user, p.level, p.score, p.unknown, p.confidence, ports(p).join(" "), p.exe_category, p.exe,
+      p.provenance && p.provenance.status, p.provenance && p.provenance.package].map(csvCell).join(","));
+  });
+  download("process-sentinel-" + stamp() + ".csv", "text/csv", lines.join("\r\n") + "\r\n");
+}
+
+/* ---------- wiring ---------- */
+function setAuto(on) {
+  if (state.timer) { clearInterval(state.timer); state.timer = null; }
+  if (on) { state.timer = setInterval(load, REFRESH_MS); }
+}
+function setLang(l) {
+  state.lang = l; store("ps_lang", l); applyStatic(); buildUserSelect(); render();
+}
+function init() {
+  const saved = store("ps_lang");
+  const hl = /[#&]lang=(es|en)(&|$)/.exec(location.hash || "");
+  state.lang = hl ? hl[1] : (saved === "es" || saved === "en") ? saved : ((navigator.language || "en").toLowerCase().indexOf("es") === 0 ? "es" : "en");
+  applyStatic();
+  $("langBtn").addEventListener("click", function () { setLang(state.lang === "es" ? "en" : "es"); });
+  $("auto").checked = false;
+  $("auto").addEventListener("change", function () { setAuto($("auto").checked); });
+  $("rescan").addEventListener("click", load);
+  $("q").addEventListener("input", function () { state.filters.q = $("q").value; render(); });
+  $("fLevel").addEventListener("change", function () { state.filters.level = $("fLevel").value; render(); });
+  $("fUser").addEventListener("change", function () { state.filters.user = $("fUser").value; render(); });
+  $("fNet").addEventListener("change", function () { state.filters.net = $("fNet").checked; render(); });
+  $("fPkg").addEventListener("change", function () { state.filters.pkg = $("fPkg").checked; render(); });
+  $("expJson").addEventListener("click", exportJSON);
+  $("expCsv").addEventListener("click", exportCSV);
+  $("dClose").addEventListener("click", closeDrawer);
+  $("scrim").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeDrawer(); } else { trapFocus(e); } });
+  load().then(function () {
+    const m = /[#&]pid=([0-9]+)(&|$)/.exec(location.hash || "");
+    if (m) { openDrawer(parseInt(m[1], 10), null); }
+  });
+}
+init();
+</script>
+</body>
+</html>
